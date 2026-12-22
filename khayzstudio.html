@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>KhayzStudio — Photo Editor</title>
+<style>
+:root{--bg:#090909;--panel:#151515;--panel2:#202020;--yellow:#ffca05;--muted:#aaa;--line:#303030}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#f7f7f7;font-family:Inter,Arial,sans-serif;min-height:100vh}
+button,input,select{font:inherit}button{cursor:pointer}
+#lock{position:fixed;inset:0;z-index:10;background:radial-gradient(circle at 50% 35%,#24200c,#080808 60%);display:grid;place-items:center;padding:20px}
+.lockbox{width:min(390px,100%);background:#141414;border:1px solid #4a3b08;border-radius:24px;padding:30px;text-align:center;box-shadow:0 20px 80px #000}
+.brandmark{width:58px;height:58px;border-radius:17px;background:var(--yellow);color:#111;display:grid;place-items:center;font-weight:1000;font-size:32px;margin:0 auto 14px}
+h1{margin:0;font-size:28px;letter-spacing:-1px}h1 span{color:var(--yellow)}.sub{color:var(--muted);font-size:13px;margin:8px 0 24px}
+input[type=password]{width:100%;background:#090909;border:1px solid #444;color:white;padding:14px;border-radius:12px;text-align:center;letter-spacing:5px;outline:none}
+.primary{background:var(--yellow);border:0;color:#111;font-weight:800;border-radius:12px;padding:13px 18px;width:100%;margin-top:12px}.error{color:#ff7777;font-size:12px;min-height:18px;margin-top:9px}
+header{height:68px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 max(18px,calc((100vw - 1180px)/2));position:sticky;top:0;background:#090909ed;z-index:3;backdrop-filter:blur(12px)}
+.logo{font-weight:950;font-size:21px;letter-spacing:-.7px}.logo b{color:var(--yellow)}.tag{font-size:11px;color:#999;border:1px solid #333;padding:7px 10px;border-radius:30px}
+main{max-width:1180px;margin:auto;padding:25px 18px 50px}.intro{display:flex;justify-content:space-between;align-items:end;gap:20px;margin-bottom:20px}.intro h2{font-size:25px;margin:0 0 5px}.intro p{color:var(--muted);font-size:13px;margin:0}
+.workspace{display:grid;grid-template-columns:330px 1fr;gap:18px;align-items:start}
+.panel,.stage{background:var(--panel);border:1px solid var(--line);border-radius:18px}
+.panel{padding:17px}.section{padding-bottom:16px;margin-bottom:16px;border-bottom:1px solid var(--line)}.section:last-child{border:0;margin:0;padding:0}
+.section h3{font-size:12px;text-transform:uppercase;letter-spacing:1.2px;color:var(--yellow);margin:0 0 12px}
+.upload{border:1px dashed #64500d;border-radius:13px;padding:18px 12px;text-align:center;background:#211c0a;cursor:pointer}.upload strong{display:block;margin:5px 0;font-size:13px}.upload small{color:#aaa;font-size:11px}
+.upload input{display:none}.control{margin:10px 0}.control label{display:block;font-size:12px;color:#ccc;margin-bottom:6px}
+.control input[type=text],.control select,.control input[type=number]{width:100%;padding:10px;background:#0c0c0c;border:1px solid #383838;color:white;border-radius:9px;outline:none}
+.control input[type=color]{width:100%;height:38px;background:#0c0c0c;border:1px solid #383838;border-radius:9px;padding:3px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:9px}.action{border:1px solid #454545;color:#eee;background:#242424;padding:10px;border-radius:10px;font-size:12px;font-weight:700}.action.active,.action:hover{border-color:var(--yellow);color:var(--yellow)}.action.yellow{background:var(--yellow);color:#111;border-color:var(--yellow)}
+.stage{padding:16px;min-height:570px;display:flex;flex-direction:column}.stagehead{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}.stagehead strong{font-size:13px}.stagehead span{font-size:11px;color:#999}
+.canvaswrap{flex:1;min-height:450px;display:grid;place-items:center;background:repeating-conic-gradient(#171717 0% 25%,#1c1c1c 0% 50%) 50%/22px 22px;border-radius:13px;overflow:hidden;padding:14px}
+canvas{max-width:100%;max-height:600px;object-fit:contain;box-shadow:0 10px 35px #0008;background:#111}
+.placeholder{text-align:center;color:#888;font-size:13px;padding:40px}.placeholder .big{font-size:42px;margin-bottom:10px}
+.toolbar{display:flex;gap:9px;margin-top:13px}.toolbar button{flex:1}
+.note{font-size:11px;color:#888;line-height:1.5;margin-top:10px}.status{font-size:11px;color:#a8d879;margin-top:9px;min-height:15px}
+@media(max-width:800px){.workspace{grid-template-columns:1fr}.stage{min-height:420px}.canvaswrap{min-height:300px}header{height:60px}.intro{align-items:start;flex-direction:column}.panel{order:2}.stage{order:1}}
+</style>
+</head>
+<body>
+<div id="lock">
+ <div class="lockbox">
+  <div class="brandmark">K</div><h1>Khayz<span>Studio</span></h1>
+  <div class="sub">PHOTO EDITOR • ACCESS PANEL</div>
+  <form id="accessForm"><input id="accessCode" type="password" inputmode="numeric" maxlength="6" placeholder="••••••" aria-label="Kode akses"><button class="primary">BUKA STUDIO</button><div class="error" id="accessError"></div></form>
+ </div>
+</div>
+<header><div class="logo">Khayz<b>Studio.</b></div><div class="tag">BLACK × YELLOW EDITOR</div></header>
+<main>
+ <div class="intro"><div><h2>Edit foto jadi lebih mudah.</h2><p>Unggah foto, pilih alat edit, lalu simpan hasilnya.</p></div><span class="tag">Maks. 2 foto untuk kolase</span></div>
+ <div class="workspace">
+  <aside class="panel">
+   <div class="section">
+    <h3>01 / Foto</h3>
+    <label class="upload"><div style="font-size:25px">＋</div><strong>Pilih foto dari perangkat</strong><small>JPG, PNG, atau WEBP</small><input id="photos" type="file" accept="image/*" multiple></label>
+    <div class="note" id="fileInfo">Belum ada foto dipilih.</div>
+    <div id="photoManager" class="control" hidden>
+     <label>Foto referensi — pilih foto yang ingin diedit</label>
+     <div class="two">
+      <button class="action" id="usePhoto1" type="button">Gunakan Foto 1</button>
+      <button class="action" id="usePhoto2" type="button" disabled>Gunakan Foto 2</button>
+     </div>
+     <div class="two">
+      <button class="action" id="removePhoto1" type="button">Hapus Foto 1</button>
+      <button class="action" id="removePhoto2" type="button" disabled>Hapus Foto 2</button>
+     </div>
+     <div class="note">Pilih foto referensi untuk mengeditnya, atau hapus foto yang tidak diperlukan.</div>
+    </div>
+   </div>
+   <div class="section">
+    <h3>02 / Alat edit</h3>
+    <div class="two">
+     <button class="action active" data-tool="crop">✂ Pangkas</button>
+     <button class="action" data-tool="collage">▦ Kolase</button>
+     <button class="action" data-tool="hd">✦ HD</button>
+     <button class="action" data-tool="text">T Tambah teks</button>
+     <button class="action" data-tool="logo">◈ Tambah logo</button>
+     <button class="action" data-tool="effects">☼ Efek</button>
+    </div>
+   </div>
+   <div class="section" id="cropSection">
+    <h3>Pangkas foto</h3>
+    <div class="control"><label>Rasio pangkasan</label><select id="ratio"><option value="original">Asli</option><option value="1:1">Persegi 1:1</option><option value="4:5">Potret 4:5</option><option value="16:9">Landscape 16:9</option><option value="9:16">Story 9:16</option></select></div>
+    <button class="action yellow" id="applyCrop" style="width:100%">Terapkan pangkasan</button>
+   </div>
+   <div class="section" id="collageSection" hidden>
+    <h3>Kolase foto</h3>
+    <div class="control"><label>Susunan</label><select id="layout"><option value="side">Berdampingan</option><option value="stack">Atas & bawah</option></select></div>
+    <button class="action yellow" id="makeCollage" style="width:100%">Buat kolase</button>
+    <div class="note">Pilih tepat 2 foto untuk membuat kolase.</div>
+   </div>
+   <div class="section" id="hdSection" hidden>
+    <h3>Peningkatan resolusi</h3>
+    <div class="control"><label>Ukuran output</label><select id="scale"><option value="2">2× lebih besar</option><option value="3">3× lebih besar</option></select></div>
+    <button class="action yellow" id="makeHd" style="width:100%">Tingkatkan resolusi</button>
+    <div class="note">Memperbesar resolusi dengan interpolasi browser; bukan pemulihan detail AI.</div>
+   </div>
+   <div class="section" id="textSection" hidden>
+    <h3>Tambahkan / ganti teks</h3>
+    <div class="control"><label>Teks baru</label><input id="caption" type="text" maxlength="120" placeholder="Tulis teks di sini..."></div>
+    <div class="two"><div class="control"><label>Warna teks</label><input id="textColor" type="color" value="#ffffff"></div><div class="control"><label>Ukuran</label><input id="textSize" type="number" min="12" max="180" value="48"></div></div>
+    <div class="control"><label>Posisi</label><select id="textPosition"><option value="bottom">Bawah tengah</option><option value="top">Atas tengah</option><option value="center">Tengah</option></select></div>
+    <button class="action yellow" id="addText" style="width:100%">Terapkan teks</button>
+    <div class="note">Fitur ini menambahkan teks baru di atas foto. Menghapus tulisan lama yang sudah menyatu dengan foto memerlukan pengeditan/inpainting khusus.</div>
+   </div>
+   <div class="section" id="logoSection" hidden>
+    <h3>Tambahkan logo</h3>
+    <label class="upload"><strong>＋ Pilih file logo</strong><small>PNG transparan disarankan</small><input id="logoFile" type="file" accept="image/*"></label>
+    <div class="control"><label>Ukuran logo (%)</label><input id="logoSize" type="number" min="5" max="60" value="20"></div>
+    <div class="control"><label>Posisi logo</label><select id="logoPosition"><option value="br">Kanan bawah</option><option value="bl">Kiri bawah</option><option value="tr">Kanan atas</option><option value="tl">Kiri atas</option></select></div>
+    <button class="action yellow" id="addLogo" style="width:100%">Terapkan logo</button>
+   </div>
+   <div class="section" id="effectsSection" hidden>
+    <h3>Efek foto</h3>
+    <div class="control"><label>Pilih efek</label><select id="effect"><option value="none">Normal</option><option value="grayscale(1)">Hitam putih</option><option value="sepia(1)">Sepia</option><option value="contrast(1.25) saturate(1.2)">Kontras</option><option value="brightness(1.15) saturate(1.2)">Cerah</option><option value="saturate(1.8)">Warna vivid</option><option value="blur(1px)">Soft blur</option></select></div>
+    <button class="action yellow" id="applyEffect" style="width:100%">Terapkan efek</button>
+   </div>
+   <div class="status" id="status"></div>
+  </aside>
+  <section class="stage">
+   <div class="stagehead"><strong>Pratinjau hasil</strong><span id="dimensions">Belum ada kanvas</span></div>
+   <div class="canvaswrap" id="canvasWrap"><div class="placeholder"><div class="big">▧</div>Foto hasil edit akan muncul di sini.</div><canvas id="canvas" hidden></canvas></div>
+   <div class="toolbar"><button class="action" id="reset">Reset</button><button class="action yellow" id="download">↓ Simpan foto</button></div>
+  </section>
+ </div>
+</main>
+<script>
+const $=id=>document.getElementById(id), canvas=$('canvas'), ctx=canvas.getContext('2d');
+let photos=[], current=null, logo=null, active='crop', baseImage=null, activeIndex=0;
+function say(t){$('status').textContent=t}
+function showTool(name){active=name;document.querySelectorAll('[data-tool]').forEach(b=>b.classList.toggle('active',b.dataset.tool===name));['crop','collage','hd','text','logo','effects'].forEach(x=>$(x+'Section').hidden=x!==name)}
+document.querySelectorAll('[data-tool]').forEach(b=>b.onclick=()=>showTool(b.dataset.tool));
+$('accessForm').onsubmit=e=>{e.preventDefault();if($('accessCode').value==='201411'){$('lock').style.display='none'}else $('accessError').textContent='Kode akses tidak sesuai. Coba lagi.'};
+function loadFile(file){return new Promise((resolve,reject)=>{let u=URL.createObjectURL(file),im=new Image();im.onload=()=>{URL.revokeObjectURL(u);resolve(im)};im.onerror=reject;im.src=u})}
+function drawImage(im,w=im.naturalWidth,h=im.naturalHeight,filter='none'){canvas.width=w;canvas.height=h;ctx.clearRect(0,0,w,h);ctx.filter=filter;ctx.drawImage(im,0,0,w,h);ctx.filter='none';current=canvas.toDataURL('image/png');baseImage=im;updateDims()}
+function refreshPhotoManager(){
+ const has=photos.length>0;
+ $('photoManager').hidden=!has;
+ $('usePhoto1').disabled=!photos[0]; $('removePhoto1').disabled=!photos[0];
+ $('usePhoto2').disabled=!photos[1]; $('removePhoto2').disabled=!photos[1];
+ $('usePhoto1').classList.toggle('active',activeIndex===0&&!!photos[0]);
+ $('usePhoto2').classList.toggle('active',activeIndex===1&&!!photos[1]);
+ $('fileInfo').textContent=has?photos.length+' foto tersimpan. Foto '+(activeIndex+1)+' menjadi referensi aktif.':'Belum ada foto dipilih.';
+}
+function selectPhoto(index){
+ if(!photos[index])return;
+ activeIndex=index;drawImage(photos[index]);refreshPhotoManager();say('Foto '+(index+1)+' dipilih sebagai referensi edit.');
+}
+function removePhoto(index){
+ if(!photos[index])return;
+ photos.splice(index,1);
+ if(!photos.length){activeIndex=0;canvas.width=0;canvas.height=0;canvas.hidden=true;current=null;baseImage=null;$('dimensions').textContent='Belum ada kanvas';$('canvasWrap').querySelector('.placeholder')?.remove();let p=document.createElement('div');p.className='placeholder';p.innerHTML='<div class="big">▧</div>Foto hasil edit akan muncul di sini.';$('canvasWrap').appendChild(p);}
+ else {activeIndex=Math.min(activeIndex,photos.length-1);selectPhoto(activeIndex);}
+ refreshPhotoManager();say('Foto berhasil dihapus dari sesi edit.');
+}
+function updateDims(){$('dimensions').textContent=canvas.width+' × '+canvas.height+' px';canvas.hidden=false}
+function fitCrop(im,ratio){let w=im.naturalWidth,h=im.naturalHeight;if(ratio==='original'){drawImage(im);return}let [rw,rh]=ratio.split(':').map(Number),target=rw/rh,sw=w,sh=h;if(w/h>target)sw=h*target;else sh=w/target;let x=(w-sw)/2,y=(h-sh)/2;canvas.width=Math.round(sw);canvas.height=Math.round(sh);ctx.drawImage(im,x,y,sw,sh,0,0,canvas.width,canvas.height);current=canvas.toDataURL('image/png');baseImage=null;updateDims()}
+$('photos').onchange=async e=>{let files=[...e.target.files].filter(f=>f.type.startsWith('image/')).slice(0,2);photos=await Promise.all(files.map(loadFile));activeIndex=0;if(photos.length){drawImage(photos[0]);refreshPhotoManager();say('Foto berhasil dimuat. Pilih Foto 1 atau Foto 2 untuk mengedit referensinya.')}else say('Pilih file gambar yang valid.')};
+$('usePhoto1').onclick=()=>selectPhoto(0);
+$('usePhoto2').onclick=()=>selectPhoto(1);
+$('removePhoto1').onclick=()=>removePhoto(0);
+$('removePhoto2').onclick=()=>removePhoto(1);
+$('applyCrop').onclick=()=>{if(!photos.length)return say('Unggah foto terlebih dahulu.');fitCrop(photos[activeIndex],$('ratio').value);say('Pangkasan diterapkan.')};
+$('makeCollage').onclick=()=>{if(photos.length!==2)return say('Kolase membutuhkan tepat 2 foto.');let a=photos[0],b=photos[1],side=$('layout').value==='side',w=side?1200:800,h=side?800:1200;canvas.width=w;canvas.height=h;ctx.fillStyle='#111';ctx.fillRect(0,0,w,h);function cover(im,x,y,cw,ch){let s=Math.max(cw/im.width,ch/im.height),sw=cw/s,sh=ch/s;ctx.drawImage(im,(im.width-sw)/2,(im.height-sh)/2,sw,sh,x,y,cw,ch)}if(side){cover(a,0,0,w/2,h);cover(b,w/2,0,w/2,h)}else{cover(a,0,0,w,h/2);cover(b,0,h/2,w,h/2)}current=canvas.toDataURL('image/png');baseImage=null;updateDims();say('Kolase 2 foto berhasil dibuat.')};
+$('makeHd').onclick=()=>{if(!photos.length)return say('Unggah foto terlebih dahulu.');let im=baseImage||photos[activeIndex],s=Number($('scale').value),w=im.naturalWidth||im.width,h=im.naturalHeight||im.height;canvas.width=w*s;canvas.height=h*s;ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';ctx.drawImage(im,0,0,canvas.width,canvas.height);current=canvas.toDataURL('image/png');baseImage=null;updateDims();say('Resolusi diperbesar '+s+'×.')};
+$('addText').onclick=()=>{if(!canvas.width)return say('Unggah foto terlebih dahulu.');let t=$('caption').value.trim();if(!t)return say('Masukkan teks terlebih dahulu.');let size=Math.max(12,Math.min(180,Number($('textSize').value)||48));ctx.font='bold '+size+'px Arial';ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineWidth=Math.max(3,size/12);ctx.strokeStyle='#000';ctx.fillStyle=$('textColor').value;let y=$('textPosition').value==='top'?size+25:$('textPosition').value==='center'?canvas.height/2:canvas.height-size-25;ctx.strokeText(t,canvas.width/2,y,canvas.width*.9);ctx.fillText(t,canvas.width/2,y,canvas.width*.9);current=canvas.toDataURL('image/png');say('Teks berhasil ditambahkan.')};
+$('logoFile').onchange=async e=>{if(e.target.files[0]){logo=await loadFile(e.target.files[0]);say('Logo berhasil dimuat.')}};
+$('addLogo').onclick=()=>{if(!canvas.width)return say('Unggah foto terlebih dahulu.');if(!logo)return say('Pilih file logo terlebih dahulu.');let pct=Math.max(5,Math.min(60,Number($('logoSize').value)||20))/100,w=canvas.width*pct,h=w*logo.height/logo.width,p=$('logoPosition').value,pad=canvas.width*.025,x=p.includes('r')?canvas.width-w-pad:pad,y=p.includes('b')?canvas.height-h-pad:pad;ctx.drawImage(logo,x,y,w,h);current=canvas.toDataURL('image/png');say('Logo berhasil ditambahkan.')};
+$('applyEffect').onclick=()=>{if(!canvas.width)return say('Unggah foto terlebih dahulu.');let f=$('effect').value;if(f==='none'){if(photos[activeIndex])drawImage(photos[activeIndex]);}else{let snap=new Image();snap.onload=()=>{drawImage(snap,canvas.width,canvas.height,f);say('Efek berhasil diterapkan.')};snap.src=canvas.toDataURL('image/png');return}say('Efek normal diterapkan.')};
+$('reset').onclick=()=>{if(!photos.length)return say('Belum ada foto untuk direset.');drawImage(photos[activeIndex]);say('Kembali ke foto referensi aktif.')};
+$('download').onclick=()=>{if(!canvas.width)return say('Belum ada hasil untuk disimpan.');let a=document.createElement('a');a.href=canvas.toDataURL('image/png');a.download='KhayzStudio-edit.png';a.click();say('File siap disimpan.')};
+</script>
+</body></html>
